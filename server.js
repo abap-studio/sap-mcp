@@ -398,7 +398,9 @@ function parseDataPreview(xml) {
   const columns = [...xml.matchAll(/<dataPreview:metadata[^>]*dataPreview:name="([^"]*)"[^>]*dataPreview:description="([^"]*)"/g)]
     .map(m => ({ name: m[1], desc: m[2] }));
   const datasets = [...xml.matchAll(/<dataPreview:dataSet>([\s\S]*?)<\/dataPreview:dataSet>/g)]
-    .map(m => [...m[1].matchAll(/<dataPreview:data[^>]*>([^<]*)<\/dataPreview:data>/g)].map(d => d[1].trim()));
+    // Empty cells arrive self-closing (<dataPreview:data/>). They must still take
+    // a slot, or every later value in the column shifts up onto the wrong row.
+    .map(m => [...m[1].matchAll(/<dataPreview:data(?:\s[^>]*?)?(?:\/>|>([^<]*)<\/dataPreview:data>)/g)].map(d => (d[1] ?? "").trim()));
   if (columns.length === 0) return { total, rows: [] };
   const rowCount = datasets[0]?.length || 0;
   const rows = Array.from({ length: rowCount }, (_, i) =>
